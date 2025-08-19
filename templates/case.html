@@ -1,0 +1,333 @@
+{% extends "base.html" %}
+
+{% block title %}AI测试用例生成工具{% endblock %}
+
+{% block nav_case %}active{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/layui@2.6.8/dist/css/layui.css">
+<link rel="stylesheet" href="/static/css/case.css">
+{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <!-- 顶部标题区域 -->
+    <div class="header">
+        <h1>AI测试用例生成工具</h1>
+    </div>
+
+    <!-- 主内容区域 -->
+    <div class="layout-grid">
+
+        <!-- 文件上传区域 -->
+        <div class="card" style="grid-column: span 2;">
+            <div class="card-header">
+                <!-- 上传按钮区域 -->
+                <i class="layui-icon">&#xe67c;</i>
+                <div class="upload-btn" id="uploadBtn"> 上传文件</div>
+            </div>
+            <div class="card-body">
+                <!-- 文件信息和令牌显示在同一行 -->
+                <div class="file-token-container">
+                    <!-- 文件信息 -->
+                    <div id="fileInfo"></div>
+                    <!-- 令牌信息 -->
+                    <div id="tokenInfo" class="token-info" style="display: none;">
+                        <span class="token-label">文件令牌:</span>
+                        <div class="token-value" id="tokenValue">xxxxxxxxxxxxxxxx</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 左侧区域：文档上传与对话 -->
+        <div class="card">
+            <div class="card-header">
+                <i class="layui-icon">&#xe611;</i> 与AI对话优化用例
+            </div>
+            <div class="card-body">
+                <div class="chat-container" id="chatContainer">
+                    <div class="message ai-message">
+                        <strong>AI助手：</strong>
+                        <div class="message-content">
+                            您好！欢迎使用AI测试用例生成工具。请上传需求文档，我将为您生成测试用例。
+                            您也可以提出具体要求，例如："生成登录模块的测试用例" 或 "增加边界测试"。
+                        </div>
+                    </div>
+                </div>
+
+                <div class="input-area">
+                    <textarea
+                        id="messageInput"
+                        class="message-input"
+                        placeholder="输入您的问题或要求，例如：'生成支付模块的测试用例' 或 '增加性能测试场景'..."
+                        rows="3"></textarea>
+
+                    <div class="action-buttons">
+                        <button class="layui-btn layui-btn-warm" id="generateBtn">
+                            <i class="layui-icon">&#xe609;</i> 生成用例
+                        </button>
+                        <button class="layui-btn layui-btn-danger" id="clearBtn">
+                            <i class="layui-icon">&#x1007;</i> 清除
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 右侧区域：测试用例展示 -->
+        <div class="card">
+            <div class="card-header">
+                <i class="layui-icon">&#xe635;</i> 生成的测试用例
+            </div>
+            <div class="card-body">
+                <div class="loading" id="loading">
+                    <i class="layui-icon layui-icon-loading"></i>
+                    <div class="loading-text">AI正在分析需求并生成测试用例，请稍候...</div>
+                </div>
+
+                <div class="test-cases-container" id="testCasesContainer">
+                    <div class="empty-state">
+                        <i class="layui-icon">&#xe621;</i>
+                        <h3>尚未生成测试用例</h3>
+                        <p>请上传需求文档并点击"生成测试用例"按钮</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/layui@2.6.8/dist/layui.js"></script>
+<script>
+layui.use(['upload', 'jquery', 'layer'], function() {
+    var upload = layui.upload;
+    var $ = layui.$;
+    var layer = layui.layer;
+
+    // 全局变量存储file_token
+    var currentFileToken = null;
+
+    // 文件上传
+    upload.render({
+        elem: '#uploadBtn',
+        url: '/api/upload/',
+        accept: 'file',
+        size: 10 * 1024, // 10MB
+        before: function() {
+            layer.msg('文件上传中...', {icon: 16, shade: 0.01});
+        },
+        done: function(res) {
+            layer.closeAll('loading');
+            if(res.code === 0) {
+                // 保存文件令牌
+                currentFileToken = res.data.file_token;
+
+                // 更新文件信息和令牌显示 - 在同一行
+                $('#fileInfo').html(`
+                    <div class="file-info">
+                        <span class="token-label">文件名称:</span>
+                        <div class="file-details">
+                            <h3>${res.data.filename}</h3>
+                        </div>
+                    </div>
+                `);
+
+                // 显示令牌信息
+                $('#tokenInfo').show();
+                $('#tokenValue').text(currentFileToken);
+
+                // 添加到对话历史
+                addMessage('ai', `已成功上传需求文档："${res.data.filename}"。请点击"生成测试用例"按钮开始生成，或告诉我您的具体要求。`);
+            } else {
+                layer.msg(res.msg, {icon: 2});
+            }
+        },
+        error: function() {
+            layer.closeAll('loading');
+            layer.msg('上传失败，请重试', {icon: 2});
+        }
+    });
+
+    // 添加消息到聊天窗口
+    function addMessage(role, content) {
+        var className = role === 'user' ? 'user-message' : 'ai-message';
+        var prefix = role === 'user' ? '<strong>您：</strong>' : '<strong>AI助手：</strong>';
+
+        var html = `
+            <div class="message ${className}">
+                ${prefix}
+                <div class="message-content">${content}</div>
+            </div>
+        `;
+        $('#chatContainer').append(html);
+        // 滚动到底部
+        $('#chatContainer').scrollTop($('#chatContainer')[0].scrollHeight);
+    }
+
+    // 检查文件令牌
+    function checkFileToken() {
+        if (!currentFileToken) {
+            layer.msg('请先上传需求文档', {icon: 2});
+            return false;
+        }
+        return true;
+    }
+
+    // 生成测试用例按钮
+    $('#generateBtn').on('click', function() {
+        var message = $('#messageInput').val().trim();
+        if (!message) {
+            layer.msg('请输入消息内容', {icon: 2});
+            return;
+        }
+
+        // 检查文件令牌
+        if (!checkFileToken()) return;
+
+        addMessage('user', message);
+        $('#messageInput').val('');
+
+        // 显示加载动画
+        $('#loading').show();
+        // 发送到后端
+        $.ajax({
+            url: '/api/generate-testcases/',
+            type: 'POST',
+            contentType: 'application/json',
+            data: JSON.stringify({
+                message: message,
+                file_token: currentFileToken
+            }),
+            success: function(res) {
+                $('#loading').hide();
+                if (res.code === 0) {
+                    addMessage('ai', '已为您生成测试用例，请在右侧查看。您可以通过对话进一步优化这些测试用例。');
+
+                    // 更新测试用例展示
+                    if (res.data && res.data.length > 0) {
+                        renderTestCases(res.data);
+                    }
+                } else {
+                    addMessage('ai', '生成测试用例失败：' + res.msg);
+                }
+            },
+            error: function() {
+                $('#loading').hide();
+                addMessage('ai', '网络请求失败，请稍后重试');
+            }
+        });
+    });
+
+    // 清除内容按钮
+    $('#clearBtn').on('click', function() {
+        $('#messageInput').val('');
+    });
+
+    // 渲染测试用例 - 支持新的数据结构
+    function renderTestCases(testCaseGroups) {
+        if (!testCaseGroups || testCaseGroups.length === 0) {
+            $('#testCasesContainer').html(`
+                <div class="empty-state">
+                    <i class="layui-icon">&#xe64a;</i>
+                    <h3>未生成测试用例</h3>
+                    <p>请尝试重新生成或与AI助手对话获取测试用例</p>
+                </div>
+            `);
+            return;
+        }
+
+        // 计算总用例数
+        let totalCases = 0;
+        testCaseGroups.forEach(group => {
+            totalCases += group.test_cases.length;
+        });
+
+        // 生成HTML
+        let html = `
+            <div class="total-count-bar">
+                <i class="layui-icon">&#xe60a;</i>
+                共生成 <strong>${totalCases}</strong> 个测试用例，分类如下：
+            </div>
+        `;
+
+        testCaseGroups.forEach((group, index) => {
+            const type = group.type;
+            const cases = group.test_cases;
+            const groupId = `group-${index}`;
+
+            html += `
+                <div class="test-case-section">
+                    <div class="section-header" data-group="${groupId}">
+                        <i class="layui-icon toggle-icon">&#xe623;</i>
+                        <h3 class="section-title">${type}</h3>
+                        <span class="test-case-count">${cases.length}个用例</span>
+                    </div>
+                    <div class="test-case-list" id="${groupId}">
+            `;
+
+            cases.forEach(testCase => {
+                const priorityClass = `priority-${testCase.priority === '高' ? 'high' : testCase.priority === '中' ? 'medium' : 'low'}`;
+
+                html += `
+                    <div class="test-case-card">
+                        <div class="test-case-header">
+                            <div class="test-case-title">${testCase.test_point}</div>
+                            <div class="priority-tag ${priorityClass}">${testCase.priority}优先级</div>
+                        </div>
+
+                        <div class="test-case-detail">
+                            <span class="detail-label">前置条件</span>
+                            <div class="detail-content">${testCase.precondition}</div>
+                        </div>
+
+                        <div class="test-case-detail">
+                            <span class="detail-label">测试步骤</span>
+                            <ol class="detail-content test-steps">
+                                ${testCase.steps.map(step => `<li>${step}</li>`).join('')}
+                            </ol>
+                        </div>
+
+                        <div class="test-case-detail">
+                            <span class="detail-label">预期结果</span>
+                            <div class="detail-content">${testCase.expected_result}</div>
+                        </div>
+                    </div>
+                `;
+            });
+
+            html += `</div></div>`; // 关闭test-case-list和test-case-section
+        });
+
+        $('#testCasesContainer').html(html);
+
+        // 添加折叠/展开功能
+        $('.section-header').on('click', function() {
+            const groupId = $(this).data('group');
+            const $list = $('#' + groupId);
+            const $icon = $(this).find('.toggle-icon');
+
+            if ($list.is(':visible')) {
+                $list.slideUp(300);
+                $icon.html('&#xe625;');
+                $(this).addClass('collapsed');
+            } else {
+                $list.slideDown(300);
+                $icon.html('&#xe623;');
+                $(this).removeClass('collapsed');
+            }
+        });
+    }
+
+    // 支持Enter键发送消息
+    $('#messageInput').on('keydown', function(e) {
+        if (e.keyCode === 13 && !e.shiftKey) {
+            e.preventDefault();
+            $('#generateBtn').click();
+        }
+    });
+});
+</script>
+{% endblock %}

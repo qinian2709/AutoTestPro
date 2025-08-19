@@ -1,0 +1,272 @@
+{% extends 'base.html' %}
+{% block title %}生成前后端代码提示词{% endblock %}
+{% block content %}
+<link rel="stylesheet" href="/static/css/prompts.css">
+<!-- <div class="header">
+    <h1>前后端代码提示词生成器</h1>
+    <p>输入JSON数据结构和功能需求，自动生成LayUI前端页面和Django后端接口的详细提示词</p>
+</div> -->
+<div class="card-container">
+    <div class="main-card">
+        <div class="card-header">
+            <i class="fas fa-code"></i> 生成前后端代码提示词
+        </div>
+        <div class="card-body">
+            <form class="layui-form" id="promptForm" autocomplete="off">
+                <!-- 框架参数设置 -->
+                <div class="fixed-params">
+                    <div class="layui-row layui-col-space20">
+                        <div class="layui-col-xs12 layui-col-md6">
+                            <div class="param-item">
+                                <label class="param-label">前端框架</label>
+                                <input class="param-value" type="text" name="frontend_framework"  value="layui" />
+                            </div>
+                        </div>
+                        <div class="layui-col-xs12 layui-col-md6">
+                            <div class="param-item">
+                                <label class="param-label">后端框架</label>
+                                <div class="param-value">django前后端不分离模式</div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="layui-row layui-col-space20">
+                        <label class="param-label">项目框架设计</label>
+                        <div class="param-value">
+                            1. AutoTestPro/page app: 处理页面渲染
+                            <br>    
+                            2. AutoTestPro/api app: 接口相应数据处理
+                            <br>
+                            3. AutoTestPro/templates/base.html: 基类html文件，可以被其他html文件继承
+                        </div>
+                    </div>
+                </div>
+                <div class="divider"></div>
+                <!-- 用户输入要求部分 -->
+                <div class="form-row layui-row layui-col-space20">
+                    <div class="layui-col-xs12 layui-col-md6">
+                        <label class="form-label">功能需求</label>
+                        <textarea class="form-textarea" name="requirements">
+a. 分页表格展示商品列表
+b. 无需数据库交互，接口mock数据即可
+                        </textarea>
+                    </div>
+                    <div class="layui-col-xs12 layui-col-md6">
+                        <label class="form-label">JSON数据结构</label>
+                        <textarea class="form-textarea" name="json_schema">
+{
+    "code": 0,
+    "msg": "success",
+    "count": 100,
+    "data": 
+        [{
+            "id": 1,
+            "product_name": "手机",
+            "price": 3999,
+            "stock": 100,
+            "status": 1,
+            "create_time": "2025-06-15 10:30:00",
+            "thumbnail": "/static/images/phone.png"
+        },
+        {
+            "id": 1,
+            "product_name": "电脑",
+            "price": 1999,
+            "stock": 2,
+            "status": 1,
+            "create_time": "2025-06-21 10:30:00",
+            "thumbnail": "/static/images/pc.png"
+        }]
+}
+                        </textarea>
+                    </div>
+                </div>
+                <!-- 提交按钮 -->
+                <button type="button" class="submit-btn layui-btn" id="generateBtn">
+                    <i class="fas fa-bolt"></i> 生成提示词
+                </button>
+            </form>
+        </div>
+    </div>
+    <!-- 结果展示 -->
+    <div class="result-container" id="promptResult">
+        <div class="layui-row layui-col-space30">
+            <div class="layui-col-xs12 layui-col-md6">
+                <div class="result-card">
+                    <div class="result-header frontend-header">
+                        <i class="fas fa-desktop"></i> 前端页面提示词
+                    </div>
+                    <div class="result-body">
+                        <div class="prompt-content" id="frontendPrompt"></div>
+                    </div>
+                </div>
+            </div>
+            <div class="layui-col-xs12 layui-col-md6">
+                <div class="result-card">
+                    <div class="result-header backend-header">
+                        <i class="fas fa-server"></i> 后端接口提示词
+                    </div>
+                    <div class="result-body">
+                        <div class="prompt-content" id="backendPrompt"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <!-- 生成代码按钮 -->
+        <div style="text-align:center;margin:32px 0;">
+            <button type="button" class="layui-btn layui-btn-lg layui-btn-warm" id="generateCodeBtn" style="display:none;">
+                <i class="fas fa-code"></i> 生成代码
+            </button>
+        </div>
+        <!-- 代码文件展示 -->
+        <div id="codeFilesArea" style="margin-top:40px;"></div>
+    </div>
+</div>
+{% endblock %}
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/layui@2.6.8/dist/layui.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/jquery@3.6.0/dist/jquery.min.js"></script>
+<script>
+layui.use(['jquery', 'layer'], function(){
+    var $ = layui.$;
+    var layer = layui.layer;
+    var lastPrompts = null;
+    var lastJsonData = null;
+    $('#generateBtn').click(function(){
+        var jsonSchema, requirementsRaw, requirements, frontendFramework, projectDesign;
+        // 校验功能需求不能为空
+        requirementsRaw = $('textarea[name="requirements"]').val();
+        if (!requirementsRaw.trim()) {
+            layer.msg('功能需求不能为空', {icon: 2});
+            return;
+        }
+        // 校验JSON格式
+        try {
+            jsonSchema = JSON.parse($('textarea[name="json_schema"]').val());
+        } catch (e) {
+            layer.msg('JSON数据结构格式错误', {icon: 2});
+            return;
+        }
+        requirements = requirementsRaw.split('\n').filter(function(line){return line.trim()});
+        frontendFramework = $('input[name="frontend_framework"]').val() || 'layui';
+        projectDesign = '1. AutoTestPro/page app: 处理页面渲染\n2. AutoTestPro/api app: 接口相应数据处理\n3. AutoTestPro/templates/base.html: 基类html文件，可以被其他html文件继承';
+        var fullData = {
+            "json_schema": jsonSchema,
+            "requirements": requirements,
+            "framework": {
+                "frontend": frontendFramework,
+                "backend": "django前后端不分离模式"
+            },
+            "project_design": projectDesign
+        };
+        lastJsonData = fullData;
+        var loadIndex = layer.load(2, {shade: [0.2, '#fff']});
+        $.ajax({
+            url: '/api/generate_code_prompts/',
+            type: 'POST',
+            contentType: 'application/json',
+            data: JSON.stringify(fullData),
+            before: function() {
+                layer.msg('提示词生成中...', {icon: 16, shade: 0.01});
+            },
+            success: function(res) {
+                layer.close(loadIndex);
+                if(res.code === 0 && res.data) {
+                    $('#frontendPrompt').text(res.data.frontend_prompt);
+                    $('#backendPrompt').text(res.data.backend_prompt);
+                    $('#promptResult').show();
+                    $('#codeFilesArea').html('');
+                    $('#generateCodeBtn').show();
+                    lastPrompts = {
+                        frontend_prompt: res.data.frontend_prompt,
+                        backend_prompt: res.data.backend_prompt
+                    };
+                    $('html, body').animate({
+                        scrollTop: $('#promptResult').offset().top - 100
+                    }, 800);
+                } else {
+                    layer.msg(res.msg || '生成失败', {icon: 2});
+                }
+            },
+            error: function(xhr) {
+                layer.close(loadIndex);
+                layer.msg('请求失败: ' + (xhr.responseJSON ? xhr.responseJSON.msg : xhr.statusText), {icon: 2});
+            }
+        });
+    });
+    $('#generateCodeBtn').click(function(){
+        if (!lastPrompts || !lastJsonData) {
+            layer.msg('请先生成提示词', {icon: 2});
+            return;
+        }
+        var loadIndex = layer.load(2, {shade: [0.2, '#fff']});
+        $.ajax({
+            url: '/api/generate_code_files/',
+            type: 'POST',
+            contentType: 'application/json',
+            data: JSON.stringify({
+                prompts: lastPrompts
+            }),
+            success: function(res) {
+                layer.close(loadIndex);
+                var files = res.data && res.data.code_files ? res.data.code_files : [];
+                var html = '';
+                if(files.length > 0) {
+                    html += '<div class="layui-card"><div class="layui-card-header" style="font-weight:600;font-size:18px;">AI生成的代码文件</div><div class="layui-card-body">';
+                    html += '<div class="layui-tab" lay-filter="codeTabs"><ul class="layui-tab-title">';
+                    files.forEach(function(file, idx){
+                        html += '<li' + (idx===0?' class="layui-this"':'') + '>' + (file.filename || '文件'+(idx+1)) + '</li>';
+                    });
+                    html += '</ul><div class="layui-tab-content">';
+                    files.forEach(function(file, idx){
+                        html += '<div class="layui-tab-item'+(idx===0?' layui-show':'')+'">';
+                        html += '<div style="font-weight:600;color:#1E9FFF;margin-bottom:8px;">' + (file.filename || '') + ' <span style="color:#888;font-size:13px;">(' + (file.filepath || '') + ')</span>';
+                        html += '<button class="layui-btn layui-btn-xs layui-btn-primary copy-btn" data-idx="'+idx+'" style="float:right;margin-top:-2px;">复制代码</button>';
+                        html += '</div>';
+                        html += '<pre id="codeContent'+idx+'" style="background:#f8f8f8;border-radius:6px;padding:12px;font-size:14px;overflow-x:auto;">' + $('<div>').text(file.code || '').html() + '</pre>';
+                        html += '</div>';
+                    });
+                    html += '</div></div></div></div>';
+                }
+                $('#codeFilesArea').html(html);
+                if(files.length > 0 && layui.element) layui.element.render('tab','codeTabs');
+                $('html, body').animate({
+                    scrollTop: $('#codeFilesArea').offset().top - 100
+                }, 800);
+            },
+            error: function(xhr) {
+                layer.close(loadIndex);
+                layer.msg('生成代码失败: ' + (xhr.responseJSON ? xhr.responseJSON.msg : xhr.statusText), {icon: 2});
+            }
+        });
+    });
+});
+// 修复复制功能JS，确保只在代码tab渲染后绑定事件
+$(document).off('click', '.copy-btn').on('click', '.copy-btn', function(){
+    var idx = $(this).data('idx');
+    // 只复制当前tab下的pre内容
+    var code = $('#codeContent'+idx).text();
+    if(navigator.clipboard && window.isSecureContext){
+        navigator.clipboard.writeText(code).then(function(){
+            layer.msg('代码已复制',{icon:1});
+        }, function(){
+            layer.msg('复制失败，请手动复制',{icon:2});
+        });
+    }else{
+        // 兼容旧浏览器
+        var textarea = document.createElement('textarea');
+        textarea.value = code;
+        textarea.style.position = 'fixed';
+        textarea.style.opacity = '0';
+        document.body.appendChild(textarea);
+        textarea.select();
+        try{
+            document.execCommand('copy');
+            layer.msg('代码已复制',{icon:1});
+        }catch(e){
+            layer.msg('复制失败，请手动复制',{icon:2});
+        }
+        document.body.removeChild(textarea);
+    }
+});
+</script>
+{% endblock %}

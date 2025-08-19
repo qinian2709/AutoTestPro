@@ -1,0 +1,7 @@
+django==4.2.13
+openai
+python-dotenv
+python-docx
+pdfplumber
+requests
+django-cors-headers

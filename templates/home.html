@@ -1,0 +1,175 @@
+{% extends "base.html" %}
+
+{% block title %}AutoTestPro - 自动化测试平台{% endblock %}
+
+{% block nav_home %}active{% endblock %}
+
+{% block header %}
+<div class="header">
+<!--    <div>-->
+<!--        <h2>欢迎回来，测试管理员</h2>-->
+<!--        <p class="text-muted">今天是 2025年7月17日，星期四</p>-->
+<!--    </div>-->
+<!--    <div class="d-flex align-items-center gap-3">-->
+<!--        <div class="position-relative">-->
+<!--            <i class="layui-icon">&#xe63a;</i>-->
+<!--            <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger">-->
+<!--                3-->
+<!--            </span>-->
+<!--        </div>-->
+<!--        <div class="d-flex align-items-center gap-2">-->
+<!--            <div class="bg-primary rounded-circle d-flex align-items-center justify-content-center" style="width: 40px; height: 40px;">-->
+<!--                <span class="text-white fw-bold">TM</span>-->
+<!--            </div>-->
+<!--            <div>-->
+<!--                <div class="fw-bold">测试管理员</div>-->
+<!--                <div class="text-muted small">管理员</div>-->
+<!--            </div>-->
+<!--        </div>-->
+<!--    </div>-->
+</div>
+{% endblock %}
+
+{% block content %}
+<!-- 欢迎区域 -->
+<div class="welcome-section">
+    <h1>欢迎使用 AutoTestPro</h1>
+    <p>专业的自动化测试平台，帮助团队提高测试效率，确保产品质量，加速产品交付。</p>
+    <button class="layui-btn layui-btn-primary mt-3">开始探索 <i class="layui-icon">&#xe65e;</i></button>
+</div>
+
+<!-- 功能卡片 -->
+<div class="feature-cards">
+    <div class="feature-card card-1">
+        <div class="icon">
+            <i class="layui-icon">&#xe6b9;</i>
+        </div>
+        <h3>自动化测试</h3>
+        <p>支持Web、API和移动应用的自动化测试，大幅减少重复工作，提高测试覆盖率。</p>
+        <button class="layui-btn layui-btn-primary">了解更多</button>
+    </div>
+
+    <div class="feature-card card-2">
+        <div class="icon">
+            <i class="layui-icon">&#xe62a;</i>
+        </div>
+        <h3>测试报告</h3>
+        <p>生成详细的可视化测试报告，直观展示测试结果、趋势分析和质量指标。</p>
+        <button class="layui-btn layui-btn-primary">了解更多</button>
+    </div>
+
+    <div class="feature-card card-3">
+        <div class="icon">
+            <i class="layui-icon">&#xe613;</i>
+        </div>
+        <h3>团队协作</h3>
+        <p>支持多人协作的测试管理，实时同步测试进度和结果，提升团队效率。</p>
+        <button class="layui-btn layui-btn-primary">了解更多</button>
+    </div>
+
+    <div class="feature-card card-4">
+        <div class="icon">
+            <i class="layui-icon">&#xe62e;</i>
+        </div>
+        <h3>持续集成</h3>
+        <p>与CI/CD工具无缝集成，实现自动化测试流水线，加速产品交付流程。</p>
+        <button class="layui-btn layui-btn-primary">了解更多</button>
+    </div>
+</div>
+
+<!-- 统计区域 -->
+<div class="stats-section">
+    <div class="stats-title">
+        <h3>测试统计概览</h3>
+        <div class="text-muted">最近30天数据</div>
+    </div>
+
+    <div class="stats-grid">
+        <div class="stat-card">
+            <i class="layui-icon">&#xe60a;</i>
+            <div class="stat-value">142</div>
+            <div class="stat-label">总测试用例</div>
+        </div>
+
+        <div class="stat-card">
+            <i class="layui-icon">&#xe616;</i>
+            <div class="stat-value">128</div>
+            <div class="stat-label">通过用例</div>
+        </div>
+
+        <div class="stat-card">
+            <i class="layui-icon">&#x1006;</i>
+            <div class="stat-value">9</div>
+            <div class="stat-label">失败用例</div>
+        </div>
+
+        <div class="stat-card">
+            <i class="layui-icon">&#xe64e;</i>
+            <div class="stat-value">5</div>
+            <div class="stat-label">待执行用例</div>
+        </div>
+    </div>
+</div>
+
+<!-- 最近活动 -->
+<div class="recent-activity">
+    <div class="stats-title">
+        <h3>最近测试活动</h3>
+        <a href="#" class="text-decoration-none">查看全部</a>
+    </div>
+
+    <div class="activity-list">
+        <div class="activity-item">
+            <div class="activity-icon bg-primary text-white">
+                <i class="layui-icon">&#xe616;</i>
+            </div>
+            <div class="activity-content">
+                <div><strong>张工</strong> 执行了 <strong>用户登录功能测试</strong></div>
+                <div class="d-flex justify-content-between mt-1">
+                    <span class="badge badge-success">通过</span>
+                    <span class="activity-time">2025-07-17 10:23</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="activity-item">
+            <div class="activity-icon bg-danger text-white">
+                <i class="layui-icon">&#x1006;</i>
+            </div>
+            <div class="activity-content">
+                <div><strong>李工</strong> 执行了 <strong>支付流程测试</strong></div>
+                <div class="d-flex justify-content-between mt-1">
+                    <span class="badge badge-danger">失败</span>
+                    <span class="activity-time">2025-07-17 09:45</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="activity-item">
+            <div class="activity-icon bg-success text-white">
+                <i class="layui-icon">&#xe616;</i>
+            </div>
+            <div class="activity-content">
+                <div><strong>王工</strong> 创建了新的测试用例 <strong>商品搜索功能测试</strong></div>
+                <div class="d-flex justify-content-between mt-1">
+                    <span class="badge badge-warning">待执行</span>
+                    <span class="activity-time">2025-07-16 16:30</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="activity-item">
+            <div class="activity-icon bg-warning text-white">
+                <i class="layui-icon">&#xe60b;</i>
+            </div>
+            <div class="activity-content">
+                <div><strong>赵工</strong> 更新了测试计划 <strong>注册功能测试计划</strong></div>
+                <div class="d-flex justify-content-between mt-1">
+                    <span class="badge badge-warning">进行中</span>
+                    <span class="activity-time">2025-07-16 14:15</span>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

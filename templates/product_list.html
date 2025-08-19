@@ -1,0 +1,33 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="layui-container">
+    <table id="productTable" lay-filter="productTable"></table>
+</div>
+{% endblock %}
+{% block extra_js %}
+<script>
+layui.use('table', function(){
+    var table = layui.table;
+    // 渲染表格
+    table.render({
+        elem: '#productTable',
+        url: '/api/product/list/',
+        page: true,
+        limit: 10,
+        cols: [[
+            {field: 'id', title: 'ID', width: 80},
+            {field: 'product_name', title: '商品名称', width: 200},
+            {field: 'price', title: '价格', width: 120, sort: true},
+            {field: 'stock', title: '库存', width: 100, sort: true},
+            {field: 'status', title: '状态', width: 100, templet: function(d){
+                return d.status === 1 ? '上架' : '下架';
+            }},
+            {field: 'create_time', title: '创建时间', width: 180, sort: true},
+            {field: 'thumbnail', title: '缩略图', width: 120, templet: function(d){
+                return '<img src="' + d.thumbnail + '" width="50px">';
+            }}
+        ]]
+    });
+});
+</script>
+{% endblock %}

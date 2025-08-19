@@ -1,0 +1,328 @@
+{% extends "base.html" %}
+
+{% block title %}{{ title }} - 混合架构演示{% endblock %}
+
+{% block nav_dashboard %}active{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.0/font/bootstrap-icons.css">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+<link rel="stylesheet" href="/static/css/dashboard.css">
+
+
+{% endblock %}
+
+{% block content %}
+<div class="layui-container" style="padding: 20px;">
+    <div class="layui-row layui-col-space15">
+        <div class="layui-col-md12">
+            <div class="layui-card header-card">
+                <div class="layui-card-body">
+                    <div class="layui-row">
+                        <div class="layui-col-md8">
+                            <h1 class="header-title">{{ title }}</h1>
+                        </div>
+                        <div class="layui-col-md4" style="text-align: right; padding-top: 10px;">
+                            <span class="layui-badge layui-bg-gray time-badge">{{ current_time }}</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 统计卡片 -->
+    <div class="layui-row layui-col-space15 mt-2">
+        <div class="layui-col-md3">
+            <div class="layui-card card-visitors">
+                <div class="layui-card-header">访问量</div>
+                <div class="layui-card-body stats-container">
+                    <i class="layui-icon stat-icon">&#xe68e;</i>
+                    <div id="visitors-container">
+                        <i class="layui-icon layui-icon-loading layui-anim layui-anim-spin"></i>
+                        <span>加载中...</span>
+                    </div>
+                    <div class="stats-label">网站总访问量</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="layui-col-md3">
+            <div class="layui-card card-sales">
+                <div class="layui-card-header">销售额</div>
+                <div class="layui-card-body stats-container">
+                    <i class="layui-icon stat-icon">&#xe655;</i>
+                    <div id="sales-container">
+                        <i class="layui-icon layui-icon-loading layui-anim layui-anim-spin"></i>
+                        <span>加载中...</span>
+                    </div>
+                    <div class="stats-label">今日销售总额</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="layui-col-md3">
+            <div class="layui-card card-conversion">
+                <div class="layui-card-header">转化率</div>
+                <div class="layui-card-body stats-container">
+                    <i class="layui-icon stat-icon">&#xe62c;</i>
+                    <div id="conversion-container">
+                        <i class="layui-icon layui-icon-loading layui-anim layui-anim-spin"></i>
+                        <span>加载中...</span>
+                    </div>
+                    <div class="stats-label">访问-购买转化率</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="layui-col-md3">
+            <div class="layui-card card-revenue">
+                <div class="layui-card-header">总收入</div>
+                <div class="layui-card-body stats-container">
+                    <i class="layui-icon stat-icon">&#xe63c;</i>
+                    <div id="revenue-container">
+                        <i class="layui-icon layui-icon-loading layui-anim layui-anim-spin"></i>
+                        <span>加载中...</span>
+                    </div>
+                    <div class="stats-label">本月累计收入</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="layui-row layui-col-space15 mt-2">
+        <!-- 用户数据 -->
+        <div class="layui-col-md6">
+            <div class="layui-card">
+                <div class="layui-card-header">
+                    <span>用户列表</span>
+                    <button class="layui-btn layui-btn-normal layui-btn-sm refresh-btn" onclick="loadUserData()">
+                        <i class="layui-icon layui-icon-refresh"></i> 刷新
+                    </button>
+                </div>
+                <div class="layui-card-body">
+                    <div id="user-data-container">
+                        <div class="empty-state">
+                            <i class="layui-icon layui-icon-loading layui-anim layui-anim-spin"></i>
+                            <p>加载用户数据...</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 活动日志 -->
+        <div class="layui-col-md6">
+            <div class="layui-card">
+                <div class="layui-card-header">最近活动</div>
+                <div class="layui-card-body">
+                    <div id="activity-container">
+                        <div class="empty-state">
+                            <i class="layui-icon layui-icon-loading layui-anim layui-anim-spin"></i>
+                            <p>加载活动日志...</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 图表区域 -->
+    <div class="layui-row layui-col-space15 mt-2">
+        <div class="layui-col-md12">
+            <div class="layui-card">
+                <div class="layui-card-header">销售趋势</div>
+                <div class="layui-card-body">
+                    <div class="chart-container">
+                        <canvas id="salesChart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/axios/dist/axios.min.js"></script>
+<script>
+    // DOM加载完成后初始化数据
+    document.addEventListener('DOMContentLoaded', function() {
+        loadStatsData();
+        loadUserData();
+        loadActivityData();
+    });
+
+    // 加载统计数据
+    function loadStatsData() {
+        axios.get('/api/stats/')
+            .then(response => {
+                const stats = response.data;
+                document.getElementById('visitors-container').innerHTML =
+                    `<div class="stats-value">${stats.visitors.toLocaleString()}</div>`;
+
+                document.getElementById('sales-container').innerHTML =
+                    `<div class="stats-value">${stats.sales}</div>`;
+
+                document.getElementById('conversion-container').innerHTML =
+                    `<div class="stats-value">${stats.conversion_rate}%</div>`;
+
+                document.getElementById('revenue-container').innerHTML =
+                    `<div class="stats-value">$${stats.revenue.toLocaleString()}</div>`;
+
+                // 初始化图表
+                initChart();
+            })
+            .catch(error => {
+                console.error('加载统计数据失败:', error);
+                document.getElementById('stats-container').innerHTML =
+                    '<div class="layui-alert layui-bg-red">加载统计数据失败</div>';
+            });
+    }
+
+    // 加载用户数据
+    function loadUserData() {
+        const container = document.getElementById('user-data-container');
+        container.innerHTML = `
+            <div class="empty-state">
+                <i class="layui-icon layui-icon-loading layui-anim layui-anim-spin"></i>
+                <p>加载用户数据...</p>
+            </div>
+        `;
+
+        axios.get('/api/users/')
+            .then(response => {
+                const users = response.data.users;
+                let html = `
+                <table class="layui-table" lay-size="sm">
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>姓名</th>
+                            <th>邮箱</th>
+                            <th>状态</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                `;
+
+                users.forEach(user => {
+                    const statusClass = user.status === 'active' ? 'layui-bg-green' : 'layui-bg-gray';
+                    html += `
+                        <tr>
+                            <td>${user.id}</td>
+                            <td>${user.name}</td>
+                            <td>${user.email}</td>
+                            <td><span class="layui-badge ${statusClass}">${user.status}</span></td>
+                        </tr>
+                    `;
+                });
+
+                html += `</tbody></table>`;
+                container.innerHTML = html;
+            })
+            .catch(error => {
+                console.error('加载用户数据失败:', error);
+                container.innerHTML = '<div class="layui-alert layui-bg-red">加载用户数据失败</div>';
+            });
+    }
+
+    // 加载活动数据
+    function loadActivityData() {
+        const container = document.getElementById('activity-container');
+        container.innerHTML = `
+            <div class="empty-state">
+                <i class="layui-icon layui-icon-loading layui-anim layui-anim-spin"></i>
+                <p>加载活动日志...</p>
+            </div>
+        `;
+
+        axios.get('/api/activities/')
+            .then(response => {
+                const activities = response.data.activities;
+                let html = '';
+
+                activities.forEach(activity => {
+                    html += `
+                        <div class="activity-item">
+                            <div class="layui-row">
+                                <div class="layui-col-md8">
+                                    <strong>${activity.user}</strong>
+                                </div>
+                                <div class="layui-col-md4" style="text-align: right;">
+                                    <span class="layui-text layui-word-aux">${activity.time}</span>
+                                </div>
+                            </div>
+                            <div>${activity.action}</div>
+                        </div>
+                    `;
+                });
+
+                container.innerHTML = html;
+            })
+            .catch(error => {
+                console.error('加载活动日志失败:', error);
+                container.innerHTML = '<div class="layui-alert layui-bg-red">加载活动日志失败</div>';
+            });
+    }
+
+    // 初始化图表
+    function initChart() {
+        const ctx = document.getElementById('salesChart').getContext('2d');
+        const days = ['周一', '周二', '周三', '周四', '周五', '周六', '周日'];
+        const data = days.map(() => Math.floor(Math.random() * 200) + 50);
+
+        new Chart(ctx, {
+            type: 'line',
+            data: {
+                labels: days,
+                datasets: [{
+                    label: '每日销售额',
+                    data: data,
+                    borderColor: '#1E9FFF',
+                    tension: 0.3,
+                    fill: true,
+                    backgroundColor: 'rgba(30, 159, 255, 0.1)',
+                    pointBackgroundColor: '#fff',
+                    pointBorderColor: '#1E9FFF',
+                    pointBorderWidth: 2,
+                    pointRadius: 4,
+                    pointHoverRadius: 6
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        position: 'top',
+                    },
+                    tooltip: {
+                        backgroundColor: 'rgba(0, 0, 0, 0.7)',
+                        padding: 10,
+                        cornerRadius: 4
+                    }
+                },
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        grid: {
+                            color: 'rgba(0, 0, 0, 0.05)'
+                        }
+                    },
+                    x: {
+                        grid: {
+                            display: false
+                        }
+                    }
+                },
+                animation: {
+                    duration: 1500,
+                    easing: 'easeOutQuart'
+                }
+            }
+        });
+    }
+</script>
+{% endblock %}
